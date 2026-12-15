@@ -189,7 +189,6 @@ enum PairingStore {
         FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
     }
 
-    // Prioritaskan airlift_pairing.plist dulu sebelum aircard_pairing.plist
     static var currentURL: URL? {
         let candidates = [
             documentsDir.appendingPathComponent("airlift_pairing.plist"),
