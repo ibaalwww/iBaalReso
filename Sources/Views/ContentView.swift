@@ -4,8 +4,8 @@ import UIKit
 
 struct ContentView: View {
     @StateObject private var pairingController = PairingController.shared
-    @AppStorage("hasShown67Instructions") private var hasShownInstructions = false
-    @AppStorage("67AppLanguage") private var selectedLanguage = ""
+    @AppStorage("hasShowniBaalInstructions") private var hasShownInstructions = false
+    @AppStorage("iBaalResLanguage") private var selectedLanguage = "id"
     @AppStorage("pendingSpringBoardRespring") private var restartRequired = false
 
     @State private var pairingName = PairingStore.currentFileName
@@ -14,21 +14,38 @@ struct ContentView: View {
     @State private var currentResolution = "—"
 
     @AppStorage("airliftTargetHost") private var targetHost = "10.7.0.1"
-    @State private var airliftStatus = "Not verified"
+    @State private var airliftStatus = "Belum diverifikasi"
     @State private var isReading = false
     @State private var isApplying = false
     @State private var isRestoring = false
     @State private var importingPairing = false
     @State private var showingPresets = false
     @State private var showingInstructions = false
-    @State private var showingLanguagePicker = false
     @State private var confirmingRespring = false
     @State private var showingError = false
-    @State private var errorTitle = "67"
+    @State private var errorTitle = "iBaal Res"
     @State private var errorMessage = ""
     @State private var statusMessage = ""
     @State private var hasError = false
     @State private var hasReadDevice = false
+
+    private let accentGradient = LinearGradient(
+        colors: [
+            Color(red: 0.22, green: 0.36, blue: 0.98),
+            Color(red: 0.58, green: 0.24, blue: 0.96)
+        ],
+        startPoint: .leading,
+        endPoint: .trailing
+    )
+
+    private let cardSurface = LinearGradient(
+        colors: [
+            Color(red: 0.10, green: 0.11, blue: 0.24),
+            Color(red: 0.15, green: 0.09, blue: 0.26)
+        ],
+        startPoint: .topLeading,
+        endPoint: .bottomTrailing
+    )
 
     private var selectedResolution: CanvasResolution? {
         guard let width = Int(widthText), let height = Int(heightText) else { return nil }
@@ -45,298 +62,71 @@ struct ContentView: View {
 
     var body: some View {
         NavigationStack {
-            List {
-                Section {
-                    HStack(spacing: 14) {
-                        Image("Mascot")
-                            .resizable()
-                            .scaledToFit()
-                            .frame(width: 82, height: 66)
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text("67")
-                                .font(.title2.weight(.bold))
-                                .foregroundStyle(.primary)
-                            Text("Resolution changer")
-                                .font(.subheadline)
-                                .foregroundStyle(.secondary)
-                        }
-                        Spacer()
-                    }
-                    .padding(.vertical, 3)
-                    .listRowBackground(Color.clear)
-                }
-
-                Section {
-                    HStack(alignment: .center) {
-                        Label("Pairing file", systemImage: "doc.text")
-                        Spacer(minLength: 8)
-                        Text(pairingName)
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                            .truncationMode(.middle)
-                    }
-
-                    HStack(spacing: 12) {
-                        Button {
-                            importingPairing = true
-                        } label: {
-                            Label("Import file", systemImage: "folder")
-                                .frame(maxWidth: .infinity)
-                        }
-                        .disabled(isBusy)
-
-                        Button {
-                            Task { await pairTargetDevice() }
-                        } label: {
-                            HStack(spacing: 6) {
-                                if pairingController.running {
-                                    ProgressView()
-                                } else {
-                                    Image(systemName: "link")
-                                }
-                                Text(pairingController.running ? "Pairing…" : "Pair")
-                            }
-                            .frame(maxWidth: .infinity)
-                        }
-                        .disabled(isBusy)
-                    }
-                    .buttonStyle(.plain)
-
-                    if pairingController.running {
-                        VStack(alignment: .leading, spacing: 12) {
-                            HStack(spacing: 8) {
-                                ProgressView().controlSize(.small)
-                                Text(pairingController.pairingStatus)
-                                    .font(.footnote)
-                                    .foregroundStyle(.secondary)
-                            }
-
-                            Text("On your device: Settings → Privacy & Security → Developer Mode → Pair with 67")
-                                .font(.footnote)
-                                .foregroundStyle(.secondary)
-
-                            if let pin = pairingController.pairingPIN {
-                                VStack(alignment: .leading, spacing: 10) {
-                                    Text("VERIFICATION CODE")
-                                        .font(.caption.weight(.bold))
-                                        .foregroundStyle(.secondary)
-
-                                    HStack {
-                                        Text(pin)
-                                            .font(.system(size: 34, weight: .bold, design: .monospaced))
-                                            .monospacedDigit()
-                                        Spacer()
-                                        Button {
-                                            UIPasteboard.general.string = pin
-                                        } label: {
-                                            Label("Copy", systemImage: "doc.on.doc")
-                                        }
-                                        .buttonStyle(.plain)
-                                        .foregroundStyle(.tint)
-                                    }
-
-                                }
-                                .padding(14)
-                                .background(Color(uiColor: .tertiarySystemGroupedBackground))
-                                .clipShape(RoundedRectangle(cornerRadius: 12))
-                            }
-
-                            Button(role: .destructive) {
-                                pairingController.softCancel()
-                            } label: {
-                                Label("Cancel Pairing", systemImage: "xmark")
-                            }
-                            .buttonStyle(.plain)
-                        }
-                        .padding(.vertical, 6)
-                    } else if pairingController.pairingStatus != "idle" {
-                        Text(pairingController.pairingStatus)
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                    }
-                }
-
-                    if hasReadDevice {
-                    Section {
-                        Button {
-                            Task { await readCurrent() }
-                        } label: {
-                            HStack {
-                                if isReading {
-                                    ProgressView()
-                                        .padding(.trailing, 4)
-                                } else {
-                                    Image(systemName: "arrow.down.doc")
-                                }
-                                Text(isReading ? "Reading device resolution…" : "Read device resolution")
-                                Spacer()
-                                if hasReadDevice {
-                                    Image(systemName: "checkmark.circle.fill")
-                                        .foregroundStyle(.green)
-                                }
-                            }
-                        }
-                        .disabled(!canStartAirlift)
-
-                        HStack {
-                            Text("Current")
-                            Spacer()
-                            Text(currentResolution)
-                                .font(.body.monospacedDigit())
-                                .foregroundStyle(.secondary)
-                        }
-
-                        HStack(spacing: 12) {
-                            dimensionField(title: "Width", value: $widthText)
-                            dimensionField(title: "Height", value: $heightText)
-                        }
-                        .listRowSeparator(.hidden)
-
-                        Button {
-                            showingPresets = true
-                        } label: {
-                            Label("Presets", systemImage: "rectangle.on.rectangle")
-                        }
-                        .disabled(isBusy)
-
-                        Button {
-                            Task { await applyResolution() }
-                        } label: {
-                            HStack {
-                                if isApplying {
-                                    ProgressView().padding(.trailing, 4)
-                                }
-                                Text(isApplying ? "Applying…" : "Apply Resolution")
-                                    .fontWeight(.semibold)
-                            }
-                        }
-                        .disabled(!canStartAirlift || selectedResolution == nil)
-                    }
-                } else {
-                    Section {
-                        Button {
-                            Task { await readCurrent() }
-                        } label: {
-                            HStack {
-                                if isReading {
-                                    ProgressView()
-                                        .padding(.trailing, 4)
-                                } else {
-                                    Image(systemName: "arrow.down.doc")
-                                }
-                                Text(isReading ? "Reading device resolution…" : "Read device resolution")
-                                Spacer()
-                                if hasReadDevice {
-                                    Image(systemName: "checkmark.circle.fill")
-                                        .foregroundStyle(.green)
-                                }
-                            }
-                        }
-                        .disabled(!canStartAirlift)
-
-                    }
-                }
-
-                Section("LOQ") {
+            ScrollView {
+                VStack(spacing: 16) {
+                    headerCard
+                    pairingCard
+                    resolutionCard
                     if BackupStore.hasBackup {
-                        Button {
-                            Task { await restoreBackup() }
-                        } label: {
-                            HStack {
-                                if isRestoring {
-                                    ProgressView().padding(.trailing, 4)
-                                }
-                                Label("Restore backup", systemImage: "arrow.uturn.backward")
-                            }
-                        }
-                        .disabled(!canStartAirlift)
+                        backupCard
+                    }
+                    if !statusMessage.isEmpty {
+                        statusCard
                     }
                 }
-
-                if !statusMessage.isEmpty {
-                    Section("STATUS") {
-                        if hasError {
-                            DisclosureGroup("Connection details") {
-                                Text(statusMessage)
-                                    .font(.footnote.monospaced())
-                                    .foregroundStyle(.secondary)
-                                    .textSelection(.enabled)
-                            }
-                        } else {
-                            Text(statusMessage)
-                                .font(.footnote)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                }
-            }
-            .listStyle(.plain)
-            .ignoresSafeArea(.container, edges: .bottom)
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                Button {
-                    confirmingRespring = true
-                } label: {
-                    Label("Respring", systemImage: "arrow.triangle.2.circlepath")
-                        .font(.headline)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 12)
-                }
-                .buttonStyle(.borderedProminent)
-                .tint(.red)
-                .disabled(isBusy)
                 .padding(.horizontal, 16)
-                .padding(.vertical, 10)
-                .background(.ultraThinMaterial)
+                .padding(.top, 12)
+                .padding(.bottom, 96)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .scrollContentBackground(.hidden)
-            .background(Color(uiColor: .systemGroupedBackground))
-            .navigationTitle("67")
+            .scrollDismissesKeyboard(.interactively)
+            .background(
+                LinearGradient(
+                    colors: [
+                        Color(red: 0.05, green: 0.06, blue: 0.14),
+                        Color(red: 0.09, green: 0.06, blue: 0.18),
+                        Color(red: 0.05, green: 0.05, blue: 0.12)
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+                .ignoresSafeArea()
+            )
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                respringBar
+            }
+            .navigationTitle("iBaal Res")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbarBackground(Color(uiColor: .secondarySystemGroupedBackground), for: .navigationBar)
+            .toolbarBackground(Color(red: 0.07, green: 0.07, blue: 0.16).opacity(0.9), for: .navigationBar)
             .toolbarBackground(.visible, for: .navigationBar)
             .toolbarColorScheme(.dark, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button {
-                        if let url = URL(string: "https://x.com/15iwx?s=11") {
-                            UIApplication.shared.open(url)
-                        }
-                    } label: {
-                        Text("𝕏")
-                            .font(.system(size: 23, weight: .semibold))
-                            .foregroundStyle(.primary)
-                            .frame(width: 36, height: 36)
-                            .contentShape(Rectangle())
+                    liquidToolbarButton(systemName: "info.circle", label: "Panduan") {
+                        showingInstructions = true
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Open @15iwx on X")
+                    .disabled(isBusy)
+                }
+
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button("Selesai") {
+                        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+                    }
                 }
 
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button {
+                    liquidToolbarButton(
+                        systemName: "arrow.triangle.2.circlepath",
+                        label: isReading ? "Membaca resolusi perangkat" : "Baca resolusi perangkat",
+                        tintColor: hasReadDevice ? Color.cyan : Color.purple.opacity(0.95)
+                    ) {
                         Task { await readCurrent() }
-                    } label: {
-                        Image(systemName: "arrow.triangle.2.circlepath")
-                            .foregroundStyle(hasReadDevice ? Color.green : Color.secondary)
-                            .symbolEffect(
-                                .rotate,
-                                options: .repeating,
-                                isActive: isReading || isApplying || isRestoring
-                            )
-                            .accessibilityLabel(
-                                isReading ? "Reading device resolution" :
-                                hasReadDevice ? "Device resolution loaded" : "Read device resolution"
-                            )
                     }
-                    .buttonStyle(.plain)
                     .disabled(!canStartAirlift)
                 }
             }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color(uiColor: .systemGroupedBackground).ignoresSafeArea())
+        .tint(.indigo)
         .preferredColorScheme(.dark)
         .statusBarHidden(UIDevice.current.userInterfaceIdiom == .phone)
         .persistentSystemOverlays(UIDevice.current.userInterfaceIdiom == .phone ? .hidden : .automatic)
@@ -352,6 +142,7 @@ struct ContentView: View {
                 widthText = String(preset.resolution.width)
                 heightText = String(preset.resolution.height)
             }
+            .tint(.indigo)
             .preferredColorScheme(.dark)
         }
         .alert(errorTitle, isPresented: $showingError) {
@@ -364,19 +155,15 @@ struct ContentView: View {
             isPresented: $confirmingRespring,
             titleVisibility: .visible
         ) {
-            Button("Respring", role: .destructive) {
+            Button("Respring Sekarang", role: .destructive) {
                 runRespring()
             }
-            Button("Cancel", role: .cancel) {}
+            Button("Batal", role: .cancel) {}
         } message: {
-            Text("Use this after applying the new resolution and restarting the device.")
+            Text("Gunakan setelah menyimpan resolusi baru dan me-restart perangkat jika diperlukan.")
         }
         .overlay {
-            if showingLanguagePicker {
-                languagePickerNotice
-                    .transition(.opacity)
-                    .zIndex(10)
-            } else if showingInstructions {
+            if showingInstructions {
                 firstLaunchNotice
                     .transition(.opacity)
                     .zIndex(10)
@@ -384,8 +171,9 @@ struct ContentView: View {
         }
         .task {
             if selectedLanguage.isEmpty {
-                showingLanguagePicker = true
-            } else if !hasShownInstructions {
+                selectedLanguage = "id"
+            }
+            if !hasShownInstructions {
                 showingInstructions = true
             }
         }
@@ -394,120 +182,478 @@ struct ContentView: View {
             widthText = ""
             heightText = ""
             currentResolution = "—"
-            airliftStatus = "Not verified"
+            airliftStatus = "Belum diverifikasi"
         }
     }
 
-    private func statusRow(title: String, icon: String, value: String, good: Bool) -> some View {
-        HStack {
-            Label(title, systemImage: icon)
+    // MARK: - Kartu & UI
+
+    private var headerCard: some View {
+        HStack(spacing: 14) {
+            Image("Mascot")
+                .resizable()
+                .scaledToFill()
+                .frame(width: 62, height: 62)
+                .clipShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 15, style: .continuous)
+                        .stroke(accentGradient, lineWidth: 1.5)
+                )
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text("iBaal Res")
+                    .font(.title2.weight(.bold))
+                    .foregroundStyle(.white)
+                Text("Pengubah Resolusi Layar iOS")
+                    .font(.subheadline)
+                    .foregroundStyle(Color.purple.opacity(0.88))
+            }
             Spacer()
-            HStack(spacing: 6) {
-                Circle()
-                    .fill(good ? Color.green : Color.secondary.opacity(0.6))
-                    .frame(width: 7, height: 7)
-                Text(value)
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(cardDecoration)
+    }
+
+    private var pairingCard: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .center) {
+                Label("File Pairing", systemImage: "doc.text")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.white)
+                Spacer(minLength: 8)
+                Text(pairingName)
                     .font(.footnote)
-                    .foregroundStyle(good ? Color.green : Color.secondary)
+                    .foregroundStyle(.white.opacity(0.65))
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+            }
+
+            HStack(spacing: 12) {
+                Button {
+                    importingPairing = true
+                } label: {
+                    Label("Impor File", systemImage: "folder")
+                        .font(.subheadline.weight(.semibold))
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 12)
+                        .foregroundStyle(.white)
+                        .background(
+                            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                .fill(Color.white.opacity(0.08))
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                        .stroke(Color.purple.opacity(0.35), lineWidth: 1)
+                                )
+                        )
+                }
+                .buttonStyle(.plain)
+                .disabled(isBusy)
+
+                Button {
+                    Task { await pairTargetDevice() }
+                } label: {
+                    HStack(spacing: 6) {
+                        if pairingController.running {
+                            ProgressView()
+                                .tint(.white)
+                        } else {
+                            Image(systemName: "link")
+                        }
+                        Text(pairingController.running ? "Pairing…" : "Pair")
+                            .font(.subheadline.weight(.semibold))
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 12)
+                    .foregroundStyle(.white)
+                    .background(
+                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            .fill(accentGradient)
+                    )
+                }
+                .buttonStyle(.plain)
+                .disabled(isBusy)
+            }
+
+            if pairingController.running {
+                VStack(alignment: .leading, spacing: 12) {
+                    HStack(spacing: 8) {
+                        ProgressView()
+                            .controlSize(.small)
+                            .tint(.purple)
+                        Text(pairingController.pairingStatus)
+                            .font(.footnote)
+                            .foregroundStyle(.white.opacity(0.75))
+                    }
+
+                    Text("Di perangkat: Pengaturan → Privasi & Keamanan → Mode Pengembang → Pair dengan iBaal Res")
+                        .font(.footnote)
+                        .foregroundStyle(.white.opacity(0.65))
+
+                    if let pin = pairingController.pairingPIN {
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text("KODE VERIFIKASI")
+                                .font(.caption.weight(.bold))
+                                .foregroundStyle(Color.purple.opacity(0.9))
+
+                            HStack {
+                                Text(pin)
+                                    .font(.system(size: 34, weight: .bold, design: .monospaced))
+                                    .monospacedDigit()
+                                    .foregroundStyle(.white)
+                                Spacer()
+                                Button {
+                                    UIPasteboard.general.string = pin
+                                } label: {
+                                    Label("Salin", systemImage: "doc.on.doc")
+                                        .font(.subheadline.weight(.semibold))
+                                        .foregroundStyle(Color(red: 0.55, green: 0.65, blue: 1.0))
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                        .padding(14)
+                        .background(
+                            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                .fill(Color.black.opacity(0.35))
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                        .stroke(Color.purple.opacity(0.3), lineWidth: 1)
+                                )
+                        )
+                    }
+
+                    Button(role: .destructive) {
+                        pairingController.softCancel()
+                    } label: {
+                        Label("Batalkan Pairing", systemImage: "xmark")
+                            .font(.footnote.weight(.semibold))
+                    }
+                    .buttonStyle(.plain)
+                }
+                .padding(.top, 4)
+            } else if pairingController.pairingStatus != "idle" {
+                Text(pairingController.pairingStatus)
+                    .font(.footnote)
+                    .foregroundStyle(.white.opacity(0.7))
             }
         }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(cardDecoration)
+    }
+
+    private var resolutionCard: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Button {
+                Task { await readCurrent() }
+            } label: {
+                HStack {
+                    if isReading {
+                        ProgressView()
+                            .tint(.white)
+                            .padding(.trailing, 4)
+                    } else {
+                        Image(systemName: "arrow.down.doc")
+                            .foregroundStyle(Color(red: 0.58, green: 0.68, blue: 1.0))
+                    }
+                    Text(isReading ? "Membaca resolusi perangkat…" : "Baca Resolusi Perangkat")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.white)
+                    Spacer()
+                    if hasReadDevice {
+                        Image(systemName: "checkmark.circle.fill")
+                            .foregroundStyle(.cyan)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.vertical, 10)
+                .padding(.horizontal, 12)
+                .background(
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .fill(Color.white.opacity(0.06))
+                )
+            }
+            .buttonStyle(.plain)
+            .disabled(!canStartAirlift)
+
+            if hasReadDevice {
+                HStack {
+                    Text("Resolusi Saat Ini")
+                        .font(.subheadline)
+                        .foregroundStyle(.white.opacity(0.75))
+                    Spacer()
+                    Text(currentResolution)
+                        .font(.subheadline.weight(.semibold).monospacedDigit())
+                        .foregroundStyle(.white)
+                }
+
+                HStack(spacing: 12) {
+                    dimensionField(title: "Lebar", value: $widthText)
+                    dimensionField(title: "Tinggi", value: $heightText)
+                }
+
+                Button {
+                    showingPresets = true
+                } label: {
+                    Label("Pilih Preset Resolusi", systemImage: "rectangle.on.rectangle")
+                        .font(.subheadline.weight(.semibold))
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 11)
+                        .foregroundStyle(.white)
+                        .background(
+                            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                .fill(Color.white.opacity(0.08))
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                        .stroke(Color.purple.opacity(0.35), lineWidth: 1)
+                                )
+                        )
+                }
+                .buttonStyle(.plain)
+                .disabled(isBusy)
+
+                Button {
+                    Task { await applyResolution() }
+                } label: {
+                    HStack(spacing: 8) {
+                        if isApplying {
+                            ProgressView()
+                                .tint(.white)
+                        }
+                        Text(isApplying ? "Menerapkan…" : "Terapkan Resolusi")
+                            .font(.subheadline.weight(.semibold))
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 13)
+                    .foregroundStyle(.white)
+                    .background(
+                        RoundedRectangle(cornerRadius: 14, style: .continuous)
+                            .fill(
+                                (!canStartAirlift || selectedResolution == nil)
+                                    ? AnyShapeStyle(Color.gray.opacity(0.3))
+                                    : AnyShapeStyle(accentGradient)
+                            )
+                    )
+                }
+                .buttonStyle(.plain)
+                .disabled(!canStartAirlift || selectedResolution == nil)
+            }
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(cardDecoration)
+    }
+
+    private var backupCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("CADANGAN")
+                .font(.caption.weight(.bold))
+                .tracking(1.1)
+                .foregroundStyle(Color.purple.opacity(0.9))
+
+            Button {
+                Task { await restoreBackup() }
+            } label: {
+                HStack(spacing: 8) {
+                    if isRestoring {
+                        ProgressView()
+                            .tint(.white)
+                    } else {
+                        Image(systemName: "arrow.uturn.backward")
+                    }
+                    Text(isRestoring ? "Memulihkan…" : "Pulihkan Cadangan")
+                        .font(.subheadline.weight(.semibold))
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 12)
+                .foregroundStyle(.white)
+                .background(
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .fill(Color.white.opacity(0.08))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                .stroke(Color.purple.opacity(0.35), lineWidth: 1)
+                        )
+                )
+            }
+            .buttonStyle(.plain)
+            .disabled(!canStartAirlift)
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(cardDecoration)
+    }
+
+    private var statusCard: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("STATUS")
+                .font(.caption.weight(.bold))
+                .tracking(1.1)
+                .foregroundStyle(Color.purple.opacity(0.9))
+
+            if hasError {
+                DisclosureGroup("Detail koneksi") {
+                    Text(statusMessage)
+                        .font(.footnote.monospaced())
+                        .foregroundStyle(.white.opacity(0.75))
+                        .textSelection(.enabled)
+                        .padding(.top, 6)
+                }
+                .foregroundStyle(.white)
+            } else {
+                Text(statusMessage)
+                    .font(.footnote)
+                    .foregroundStyle(.white.opacity(0.75))
+            }
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(cardDecoration)
+    }
+
+    private var respringBar: some View {
+        VStack(spacing: 0) {
+            #if compiler(>=6.2)
+            if #available(iOS 26.0, *) {
+                Button {
+                    confirmingRespring = true
+                } label: {
+                    Label("Respring", systemImage: "arrow.triangle.2.circlepath")
+                        .font(.headline)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 8)
+                }
+                .buttonStyle(.glassProminent)
+                .tint(.indigo)
+                .disabled(isBusy)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 10)
+            } else {
+                fallbackRespringButton
+            }
+            #else
+            fallbackRespringButton
+            #endif
+        }
+    }
+
+    private var fallbackRespringButton: some View {
+        Button {
+            confirmingRespring = true
+        } label: {
+            Label("Respring", systemImage: "arrow.triangle.2.circlepath")
+                .font(.headline)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 12)
+                .foregroundStyle(.white)
+                .background(
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .fill(isBusy ? AnyShapeStyle(Color.gray.opacity(0.3)) : AnyShapeStyle(accentGradient))
+                )
+        }
+        .buttonStyle(.plain)
+        .disabled(isBusy)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+        .background(.ultraThinMaterial)
+    }
+
+    @ViewBuilder
+    private func liquidToolbarButton(
+        systemName: String,
+        label: String,
+        tintColor: Color = .white,
+        action: @escaping () -> Void
+    ) -> some View {
+        #if compiler(>=6.2)
+        if #available(iOS 26.0, *) {
+            Button(action: action) {
+                Image(systemName: systemName)
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(tintColor)
+                    .frame(width: 34, height: 34)
+            }
+            .buttonStyle(.glass)
+            .accessibilityLabel(label)
+        } else {
+            fallbackToolbarButton(systemName: systemName, label: label, tintColor: tintColor, action: action)
+        }
+        #else
+        fallbackToolbarButton(systemName: systemName, label: label, tintColor: tintColor, action: action)
+        #endif
+    }
+
+    private func fallbackToolbarButton(
+        systemName: String,
+        label: String,
+        tintColor: Color,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            Image(systemName: systemName)
+                .font(.body.weight(.semibold))
+                .foregroundStyle(tintColor)
+                .frame(width: 34, height: 34)
+                .background(
+                    Circle()
+                        .fill(.ultraThinMaterial)
+                        .overlay(Circle().stroke(Color.purple.opacity(0.35), lineWidth: 1))
+                )
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
+    }
+
+    private var cardDecoration: some View {
+        RoundedRectangle(cornerRadius: 18, style: .continuous)
+            .fill(cardSurface)
+            .overlay(
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .stroke(Color.purple.opacity(0.32), lineWidth: 1)
+            )
     }
 
     private func dimensionField(title: String, value: Binding<String>) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(title)
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.white.opacity(0.7))
             TextField(title, text: value)
                 .font(.title3.monospacedDigit())
+                .foregroundStyle(.white)
                 .keyboardType(.numberPad)
-                .textFieldStyle(.roundedBorder)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 10)
+                .background(
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .fill(Color.black.opacity(0.35))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                .stroke(Color.purple.opacity(0.28), lineWidth: 1)
+                        )
+                )
                 .accessibilityLabel(title)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private var languagePickerNotice: some View {
-        ZStack {
-            Color.black.opacity(0.78).ignoresSafeArea()
-            VStack(spacing: 16) {
-                Text("Choose Your Language")
-                    .font(.system(size: 21, weight: .bold))
-                Text("اختر اللغة")
-                    .font(.system(size: 19, weight: .semibold))
-                    .environment(\.layoutDirection, .rightToLeft)
-
-                Button {
-                    chooseLanguage("ar")
-                } label: {
-                    Text("العربية")
-                        .font(.system(size: 17, weight: .semibold))
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 52)
-                        .background(Color.accentColor, in: RoundedRectangle(cornerRadius: 12))
-                        .foregroundStyle(.white)
-                }
-                .buttonStyle(.plain)
-
-                Button {
-                    chooseLanguage("en")
-                } label: {
-                    Text("English")
-                        .font(.system(size: 17, weight: .semibold))
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 52)
-                        .background(Color(uiColor: .tertiarySystemBackground), in: RoundedRectangle(cornerRadius: 12))
-                        .foregroundStyle(.primary)
-                }
-                .buttonStyle(.plain)
-            }
-            .padding(24)
-            .frame(maxWidth: 360)
-            .background(Color(uiColor: .secondarySystemBackground), in: RoundedRectangle(cornerRadius: 20))
-            .padding(24)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-    }
-
-    private func chooseLanguage(_ language: String) {
-        selectedLanguage = language
-        hasShownInstructions = false
-        showingLanguagePicker = false
-        withAnimation(.easeOut(duration: 0.2)) {
-            showingInstructions = true
-        }
-    }
-
     private var firstLaunchNotice: some View {
         ZStack {
-            Color.black.opacity(0.78).ignoresSafeArea()
+            Color.black.opacity(0.8).ignoresSafeArea()
             VStack(spacing: 0) {
-                VStack(alignment: selectedLanguage == "ar" ? .trailing : .leading, spacing: 18) {
-                    if selectedLanguage == "ar" {
-                        Text("خطوات تغيير الريزلوشن")
-                            .font(.system(size: 20, weight: .bold))
-                            .frame(maxWidth: .infinity, alignment: .trailing)
-                            .environment(\.layoutDirection, .rightToLeft)
+                VStack(alignment: .leading, spacing: 16) {
+                    Text("Langkah Mengubah Resolusi")
+                        .font(.system(size: 20, weight: .bold))
+                        .foregroundStyle(.white)
 
-                        Text("بعد ما تحفظ الريزلوشن الجديد بنجاح:")
-                            .font(.system(size: 16, weight: .medium))
-                            .frame(maxWidth: .infinity, alignment: .trailing)
-                            .environment(\.layoutDirection, .rightToLeft)
+                    Text("Setelah berhasil menyimpan resolusi baru:")
+                        .font(.system(size: 15, weight: .medium))
+                        .foregroundStyle(.white.opacity(0.8))
 
-                        instructionRow("أعد تشغيل جهازك.", number: "1", rtl: true)
-                        instructionRow("افتح 67.", number: "2", rtl: true)
-                        instructionRow("اضغط Respring.", number: "3", rtl: true)
-                    } else {
-                        Text("Steps to Change Resolution")
-                            .font(.system(size: 20, weight: .bold))
-
-                        Text("After successfully saving the new resolution:")
-                            .font(.system(size: 16, weight: .medium))
-
-                        instructionRow("Reboot your device.", number: "1", rtl: false)
-                        instructionRow("Open 67.", number: "2", rtl: false)
-                        instructionRow("Tap Respring.", number: "3", rtl: false)
-                    }
+                    instructionRow("Restart perangkatmu.", number: "1")
+                    instructionRow("Buka iBaal Res.", number: "2")
+                    instructionRow("Tekan Respring.", number: "3")
                 }
                 .padding(24)
 
@@ -517,36 +663,40 @@ struct ContentView: View {
                         showingInstructions = false
                     }
                 } label: {
-                    Text(selectedLanguage == "ar" ? "فهمت" : "Got it")
+                    Text("Mengerti")
                         .font(.system(size: 17, weight: .bold))
                         .frame(maxWidth: .infinity)
-                        .frame(height: 54)
-                        .background(Color.accentColor, in: RoundedRectangle(cornerRadius: 12))
+                        .frame(height: 50)
                         .foregroundStyle(.white)
+                        .background(accentGradient, in: RoundedRectangle(cornerRadius: 12))
                 }
                 .buttonStyle(.plain)
                 .padding(.horizontal, 18)
                 .padding(.bottom, 18)
             }
             .frame(maxWidth: 360)
-            .background(Color(uiColor: .secondarySystemBackground), in: RoundedRectangle(cornerRadius: 20))
+            .background(cardSurface, in: RoundedRectangle(cornerRadius: 20))
+            .overlay(
+                RoundedRectangle(cornerRadius: 20)
+                    .stroke(Color.purple.opacity(0.35), lineWidth: 1)
+            )
             .padding(24)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    private func instructionRow(_ title: String, number: String, rtl: Bool) -> some View {
+    private func instructionRow(_ title: String, number: String) -> some View {
         HStack(spacing: 12) {
-            Text(title)
-                .font(.system(size: 15, weight: .medium))
-                .frame(maxWidth: .infinity, alignment: rtl ? .trailing : .leading)
             Text(number)
                 .font(.system(size: 14, weight: .bold))
                 .foregroundStyle(.white)
                 .frame(width: 28, height: 28)
-                .background(Color.accentColor, in: Circle())
+                .background(accentGradient, in: Circle())
+            Text(title)
+                .font(.system(size: 15, weight: .medium))
+                .foregroundStyle(.white)
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .environment(\.layoutDirection, rtl ? .rightToLeft : .leftToRight)
     }
 
     // MARK: - Pairing
@@ -560,9 +710,9 @@ struct ContentView: View {
             widthText = ""
             heightText = ""
             currentResolution = "—"
-            airliftStatus = "Not verified"
+            airliftStatus = "Belum diverifikasi"
             pairingName = saved.lastPathComponent
-            statusMessage = "Pairing file imported."
+            statusMessage = "File pairing berhasil diimpor."
             hasError = false
         } catch {
             present(error)
@@ -578,16 +728,16 @@ struct ContentView: View {
             widthText = ""
             heightText = ""
             currentResolution = "—"
-            airliftStatus = "Not verified"
+            airliftStatus = "Belum diverifikasi"
             pairingName = saved.lastPathComponent
-            statusMessage = "Pairing succeeded. Read the device to verify the Airlift connection."
+            statusMessage = "Pairing berhasil. Baca perangkat untuk memverifikasi koneksi Airlift."
             hasError = false
         } catch {
             present(error)
         }
     }
 
-    // MARK: - Device read / resolution apply
+    // MARK: - Baca / Terapkan Resolusi
 
     @MainActor
     private func readCurrent() async {
@@ -601,8 +751,8 @@ struct ContentView: View {
         widthText = ""
         heightText = ""
         currentResolution = "—"
-        airliftStatus = "Connecting…"
-        statusMessage = "Opening the paired-device session and reading the display configuration."
+        airliftStatus = "Menghubungkan…"
+        statusMessage = "Membuka sesi perangkat dan membaca konfigurasi layar."
         hasError = false
         defer { isReading = false }
 
@@ -616,11 +766,11 @@ struct ContentView: View {
             widthText = String(resolution.width)
             heightText = String(resolution.height)
             hasReadDevice = true
-            airliftStatus = "Device verified"
-            statusMessage = "Airlift read the device configuration successfully."
+            airliftStatus = "Perangkat terverifikasi"
+            statusMessage = "Konfigurasi layar berhasil dibaca melalui Airlift."
             hasError = false
         } catch {
-            airliftStatus = "Connection failed"
+            airliftStatus = "Koneksi gagal"
             hasReadDevice = false
             present(error)
         }
@@ -661,7 +811,7 @@ struct ContentView: View {
                     try await AirliftBridge.writeDisplayConfiguration(original, pairingURL: pairing, targetHost: targetHost)
                 } catch let rollbackError {
                     throw AirliftBridgeError.operationFailed(
-                        "Apply failed: \(error.localizedDescription). Automatic restore also failed: \(rollbackError.localizedDescription). Keep the device connected and restore the saved backup."
+                        "Gagal menerapkan: \(error.localizedDescription). Pemulihan otomatis juga gagal: \(rollbackError.localizedDescription). Tetap hubungkan perangkat dan pulihkan cadangan tersimpan."
                     )
                 }
                 throw error
@@ -670,7 +820,7 @@ struct ContentView: View {
             currentResolution = "\(width) × \(height)"
             hasReadDevice = true
             restartRequired = true
-            statusMessage = "Resolution saved and verified. Reboot the device, reopen 67, then tap Respring."
+            statusMessage = "Resolusi tersimpan dan terverifikasi. Restart perangkat, buka iBaal Res, lalu tekan Respring."
             hasError = false
         } catch {
             present(error)
@@ -699,7 +849,7 @@ struct ContentView: View {
                 hasReadDevice = true
             }
             restartRequired = true
-            statusMessage = "Original display configuration restored and verified. Reboot the device."
+            statusMessage = "Konfigurasi layar asli berhasil dipulihkan dan diverifikasi. Restart perangkat."
             hasError = false
         } catch {
             present(error)
@@ -709,11 +859,11 @@ struct ContentView: View {
     @MainActor
     private func runRespring() {
         guard NeoSpring.trigger() else {
-            present(AirliftBridgeError.operationFailed("The respring action could not be started. Reboot the device manually."))
+            present(AirliftBridgeError.operationFailed("Aksi respring tidak dapat dijalankan. Restart perangkat secara manual."))
             return
         }
         restartRequired = false
-        statusMessage = "Respring attempt started. If SpringBoard does not restart, reboot the device manually."
+        statusMessage = "Percobaan respring dimulai. Jika SpringBoard tidak memuat ulang, restart perangkat secara manual."
         hasError = false
     }
 
@@ -725,18 +875,14 @@ struct ContentView: View {
         if let bridgeError = error as? AirliftBridgeError {
             switch bridgeError {
             case .missingPairingFile:
-                errorTitle = selectedLanguage == "ar" ? "ملف الاقتران مطلوب" : "Pairing file required"
-                errorMessage = selectedLanguage == "ar"
-                    ? "يرجى استيراد ملف الاقتران أولاً."
-                    : "Import a pairing file before using Airlift."
+                errorTitle = "File Pairing Diperlukan"
+                errorMessage = "Impor atau buat file pairing terlebih dahulu sebelum menggunakan Airlift."
             case .operationFailed:
                 errorTitle = "Airlift"
-                errorMessage = selectedLanguage == "ar"
-                    ? "تعذّر إكمال العملية عبر Airlift.\n(غالباً ملف الريزلوشن تالف. انتقل إلى الإعدادات ← الشاشة والإضاءة ← تكبير الشاشة، واختر الخيار الثاني، ثم حاول مرة أخرى.)"
-                    : "Airlift operation failed.\n(Your resolution file may be corrupted. Go to Settings → Display & Brightness → Display Zoom, select the second option, then try again.)"
+                errorMessage = "Operasi Airlift gagal.\n(File resolusi mungkin bermasalah. Buka Pengaturan → Layar & Kecerahan → Tampilan Zoom, pilih opsi kedua, lalu coba lagi.)"
             }
         } else {
-            errorTitle = selectedLanguage == "ar" ? "خطأ" : "Error"
+            errorTitle = "Kesalahan"
             errorMessage = error.localizedDescription
         }
 
