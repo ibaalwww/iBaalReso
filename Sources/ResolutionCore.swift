@@ -163,11 +163,14 @@ enum AirliftBridge {
 }
 
 enum PairingStore {
+    private static var documentsDir: URL {
+        FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+    }
+
     static var currentURL: URL? {
-        let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
         let candidates = [
-            dir.appendingPathComponent("aircard_pairing.plist"),
-            dir.appendingPathComponent("airlift_pairing.plist")
+            documentsDir.appendingPathComponent("aircard_pairing.plist"),
+            documentsDir.appendingPathComponent("airlift_pairing.plist")
         ]
         for url in candidates {
             if FileManager.default.fileExists(atPath: url.path) {
@@ -178,5 +181,30 @@ enum PairingStore {
             }
         }
         return nil
+    }
+
+    static var currentFileName: String? {
+        currentURL?.lastPathComponent
+    }
+
+    @discardableResult
+    static func importFile(from sourceURL: URL) throws -> URL {
+        let accessed = sourceURL.startAccessingSecurityScopedResource()
+        defer {
+            if accessed {
+                sourceURL.stopAccessingSecurityScopedResource()
+            }
+        }
+
+        let data = try Data(contentsOf: sourceURL)
+        guard !data.isEmpty else {
+            throw AirliftBridgeError.operationFailed("File pairing kosong.")
+        }
+
+        let aircardURL = documentsDir.appendingPathComponent("aircard_pairing.plist")
+        let airliftURL = documentsDir.appendingPathComponent("airlift_pairing.plist")
+        try data.write(to: aircardURL, options: .atomic)
+        try data.write(to: airliftURL, options: .atomic)
+        return aircardURL
     }
 }
