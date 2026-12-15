@@ -55,30 +55,29 @@ final class PairingController: ObservableObject {
     @discardableResult
     static func syncCanonicalPairingFile(from sourcePath: String) -> String {
         let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-        let aircardURL = dir.appendingPathComponent("aircard_pairing.plist")
         let airliftURL = dir.appendingPathComponent("airlift_pairing.plist")
+        let aircardURL = dir.appendingPathComponent("aircard_pairing.plist")
 
         if let data = try? Data(contentsOf: URL(fileURLWithPath: sourcePath)), !data.isEmpty {
-            if sourcePath != aircardURL.path {
-                try? data.write(to: aircardURL, options: .atomic)
+            let lower = URL(fileURLWithPath: sourcePath).lastPathComponent.lowercased()
+            let targetURL = lower.contains("aircard") ? aircardURL : airliftURL
+            if sourcePath != targetURL.path {
+                try? data.write(to: targetURL, options: .atomic)
             }
-            if sourcePath != airliftURL.path {
-                try? data.write(to: airliftURL, options: .atomic)
-            }
-            customPairingFilePath = aircardURL.path
-            return aircardURL.path
+            customPairingFilePath = targetURL.path
+            return targetURL.path
         }
         return sourcePath
     }
 
     static func deleteStoredPairingCredentials() {
         let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-        let aircardURL = dir.appendingPathComponent("aircard_pairing.plist")
         let airliftURL = dir.appendingPathComponent("airlift_pairing.plist")
-        try? FileManager.default.removeItem(at: aircardURL)
+        let aircardURL = dir.appendingPathComponent("aircard_pairing.plist")
         try? FileManager.default.removeItem(at: airliftURL)
+        try? FileManager.default.removeItem(at: aircardURL)
         if let custom = customPairingFilePath {
-            if custom != aircardURL.path && custom != airliftURL.path {
+            if custom != airliftURL.path && custom != aircardURL.path {
                 try? FileManager.default.removeItem(atPath: custom)
             }
             customPairingFilePath = nil
@@ -88,30 +87,25 @@ final class PairingController: ObservableObject {
 
     static func pairingFilePath() -> String {
         let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        let airliftPath = dir.appendingPathComponent("airlift_pairing.plist").path
         let aircardPath = dir.appendingPathComponent("aircard_pairing.plist").path
+
+        if let custom = customPairingFilePath, FileManager.default.fileExists(atPath: custom) {
+            let size = (try? FileManager.default.attributesOfItem(atPath: custom)[.size] as? Int) ?? 0
+            if size > 0 { return custom }
+        }
+
+        if FileManager.default.fileExists(atPath: airliftPath) {
+            let size = (try? FileManager.default.attributesOfItem(atPath: airliftPath)[.size] as? Int) ?? 0
+            if size > 0 { return airliftPath }
+        }
+
         if FileManager.default.fileExists(atPath: aircardPath) {
             let size = (try? FileManager.default.attributesOfItem(atPath: aircardPath)[.size] as? Int) ?? 0
             if size > 0 { return aircardPath }
         }
 
-        let airliftPath = dir.appendingPathComponent("airlift_pairing.plist").path
-        if FileManager.default.fileExists(atPath: airliftPath) {
-            let size = (try? FileManager.default.attributesOfItem(atPath: airliftPath)[.size] as? Int) ?? 0
-            if size > 0 {
-                _ = syncCanonicalPairingFile(from: airliftPath)
-                return aircardPath
-            }
-        }
-
-        if let custom = customPairingFilePath, FileManager.default.fileExists(atPath: custom) {
-            let size = (try? FileManager.default.attributesOfItem(atPath: custom)[.size] as? Int) ?? 0
-            if size > 0 {
-                _ = syncCanonicalPairingFile(from: custom)
-                return aircardPath
-            }
-        }
-
-        return aircardPath
+        return airliftPath
     }
 
     func startAndWait() async throws -> String {
@@ -160,9 +154,9 @@ final class PairingController: ObservableObject {
                 running = false
                 resolve(.success(canonical))
             } else {
-                pairingStatus = "Modul AirliftFFI tidak tersedia di build ini. Gunakan Impor File untuk memilih file pairing."
+                pairingStatus = "Gunakan Impor File untuk memilih file pairing (AirliftFFI tidak disertakan di build ini)."
                 running = false
-                resolve(.failure(PairingError.unavailable("Host pairing AirliftFFI tidak tersedia di build ini. Silakan gunakan tombol Impor File.")))
+                resolve(.failure(PairingError.unavailable("Pairing langsung perangkat tidak tersedia tanpa modul AirliftFFI. Gunakan tombol Impor File.")))
             }
         }
     }
