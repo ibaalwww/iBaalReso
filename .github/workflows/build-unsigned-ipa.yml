@@ -1,4 +1,4 @@
-name: Build iBaal Res IPA
+name: Build iBaal Reso IPA
 
 on:
   workflow_dispatch:
@@ -10,24 +10,40 @@ permissions:
   contents: write
 
 concurrency:
-  group: ibaal-res-main-v2
+  group: ibaal-reso-build
   cancel-in-progress: true
 
 jobs:
   build:
-    runs-on: macos-latest
-    timeout-minutes: 45
+    runs-on: macos-26
+    timeout-minutes: 60
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Verify Xcode SDK
+      - name: Verify Xcode and iOS SDK
         run: |
           xcodebuild -version
           xcrun --sdk iphoneos --show-sdk-version
 
       - name: Install XcodeGen
         run: brew install xcodegen
+
+      - name: Install Rust
+        run: |
+          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+
+      - name: Cache Airlift Rust build
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ibaal-reso-airlift-target
+          key: ibaal-reso-airlift-${{ runner.os }}-${{ hashFiles('Scripts/airlift-read-file.patch', 'Scripts/build-airlift-xcframework.sh') }}
+          restore-keys: |
+            ibaal-reso-airlift-${{ runner.os }}-
+
+      - name: Build Airlift FFI
+        run: bash Scripts/build-airlift-xcframework.sh
 
       - name: Generate Xcode project
         run: xcodegen generate
@@ -36,30 +52,46 @@ jobs:
         run: |
           mkdir -p build
           xcodebuild \
-            -project ResolutionStudio.xcodeproj \
-            -scheme ResolutionStudio \
+            -project iBaalReso.xcodeproj \
+            -scheme iBaalReso \
             -sdk iphoneos \
             -configuration Release \
             -destination 'generic/platform=iOS' \
-            -archivePath "$PWD/build/ResolutionStudio.xcarchive" \
+            -archivePath "$PWD/build/iBaalReso.xcarchive" \
             CODE_SIGNING_ALLOWED=NO \
             archive
+
+      - name: Verify Airlift Grappa symbol
+        run: |
+          APP_BINARY="build/iBaalReso.xcarchive/Products/Applications/iBaal Reso.app/iBaal Reso"
+          xcrun nm -gU "$APP_BINARY" | grep -q 'ALGetGrappaToken' || {
+            echo "::error::ALGetGrappaToken is missing from the Release app binary."
+            exit 1
+          }
 
       - name: Package unsigned IPA
         run: |
           mkdir -p build/Payload
-          cp -R build/ResolutionStudio.xcarchive/Products/Applications/ResolutionStudio.app build/Payload/
+          cp -R "build/iBaalReso.xcarchive/Products/Applications/iBaal Reso.app" build/Payload/
           cd build
-          ditto -c -k --sequesterRsrc --keepParent Payload iBaal-Res-unsigned.ipa
-          test -s iBaal-Res-unsigned.ipa
-          unzip -t iBaal-Res-unsigned.ipa
+          ditto -c -k --sequesterRsrc --keepParent Payload iBaal-Reso-unsigned.ipa
+          test -s iBaal-Reso-unsigned.ipa
+          unzip -t iBaal-Reso-unsigned.ipa
 
-      - name: Publish direct IPA download
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: iBaal-Reso-unsigned-ipa
+          path: build/iBaal-Reso-unsigned.ipa
+          if-no-files-found: error
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/heads/main')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG="build-${{ github.run_number }}"
-          gh release create "$TAG" build/iBaal-Res-unsigned.ipa \
+          TAG="ibaal-reso-build-${{ github.run_number }}"
+          gh release create "$TAG" build/iBaal-Reso-unsigned.ipa \
             --repo "$GITHUB_REPOSITORY" \
-            --title "iBaal Res build ${{ github.run_number }}" \
-            --notes "Unsigned iOS IPA. Download iBaal-Res-unsigned.ipa directly from Assets."
+            --title "iBaal Reso build ${{ github.run_number }}" \
+            --notes "Unsigned iOS IPA. Install with your signing tool after downloading."
