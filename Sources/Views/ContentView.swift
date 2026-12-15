@@ -31,17 +31,8 @@ struct ContentView: View {
 
     private let accentGradient = LinearGradient(
         colors: [
-            Color(red: 0.22, green: 0.36, blue: 0.98),
-            Color(red: 0.58, green: 0.24, blue: 0.96)
-        ],
-        startPoint: .leading,
-        endPoint: .trailing
-    )
-
-    private let cardSurface = LinearGradient(
-        colors: [
-            Color(red: 0.10, green: 0.11, blue: 0.24),
-            Color(red: 0.15, green: 0.09, blue: 0.26)
+            Color(red: 0.24, green: 0.45, blue: 1.0),
+            Color(red: 0.62, green: 0.28, blue: 0.98)
         ],
         startPoint: .topLeading,
         endPoint: .bottomTrailing
@@ -62,42 +53,32 @@ struct ContentView: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(spacing: 16) {
-                    headerCard
-                    pairingCard
-                    resolutionCard
-                    if BackupStore.hasBackup {
-                        backupCard
+            ZStack {
+                liquidBackground
+
+                ScrollView {
+                    VStack(spacing: 16) {
+                        headerCard
+                        pairingCard
+                        resolutionCard
+                        if BackupStore.hasBackup {
+                            backupCard
+                        }
+                        if !statusMessage.isEmpty {
+                            statusCard
+                        }
                     }
-                    if !statusMessage.isEmpty {
-                        statusCard
-                    }
+                    .padding(.horizontal, 16)
+                    .padding(.top, 12)
+                    .padding(.bottom, 100)
                 }
-                .padding(.horizontal, 16)
-                .padding(.top, 12)
-                .padding(.bottom, 96)
+                .scrollDismissesKeyboard(.interactively)
             }
-            .scrollDismissesKeyboard(.interactively)
-            .background(
-                LinearGradient(
-                    colors: [
-                        Color(red: 0.05, green: 0.06, blue: 0.14),
-                        Color(red: 0.09, green: 0.06, blue: 0.18),
-                        Color(red: 0.05, green: 0.05, blue: 0.12)
-                    ],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-                .ignoresSafeArea()
-            )
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 respringBar
             }
             .navigationTitle("iBaal Res")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbarBackground(Color(red: 0.07, green: 0.07, blue: 0.16).opacity(0.9), for: .navigationBar)
-            .toolbarBackground(.visible, for: .navigationBar)
             .toolbarColorScheme(.dark, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
@@ -118,7 +99,7 @@ struct ContentView: View {
                     liquidToolbarButton(
                         systemName: "arrow.triangle.2.circlepath",
                         label: isReading ? "Membaca resolusi perangkat" : "Baca resolusi perangkat",
-                        tintColor: hasReadDevice ? Color.cyan : Color.purple.opacity(0.95)
+                        tintColor: hasReadDevice ? Color.cyan : Color.white
                     ) {
                         Task { await readCurrent() }
                     }
@@ -186,7 +167,42 @@ struct ContentView: View {
         }
     }
 
-    // MARK: - Kartu & UI
+    // MARK: - Latar Belakang Bercahaya (Agar Refraksi Kaca Terlihat Jelas)
+
+    private var liquidBackground: some View {
+        ZStack {
+            LinearGradient(
+                colors: [
+                    Color(red: 0.05, green: 0.07, blue: 0.19),
+                    Color(red: 0.11, green: 0.06, blue: 0.24),
+                    Color(red: 0.04, green: 0.05, blue: 0.14)
+                ],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+
+            Circle()
+                .fill(Color(red: 0.20, green: 0.48, blue: 1.0).opacity(0.35))
+                .frame(width: 280, height: 280)
+                .blur(radius: 75)
+                .offset(x: -110, y: -230)
+
+            Circle()
+                .fill(Color(red: 0.64, green: 0.24, blue: 0.98).opacity(0.35))
+                .frame(width: 300, height: 300)
+                .blur(radius: 85)
+                .offset(x: 120, y: 20)
+
+            Circle()
+                .fill(Color(red: 0.18, green: 0.62, blue: 0.98).opacity(0.24))
+                .frame(width: 260, height: 260)
+                .blur(radius: 80)
+                .offset(x: -80, y: 270)
+        }
+        .ignoresSafeArea()
+    }
+
+    // MARK: - Kartu UI
 
     private var headerCard: some View {
         HStack(spacing: 14) {
@@ -194,10 +210,10 @@ struct ContentView: View {
                 .resizable()
                 .scaledToFill()
                 .frame(width: 62, height: 62)
-                .clipShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
                 .overlay(
-                    RoundedRectangle(cornerRadius: 15, style: .continuous)
-                        .stroke(accentGradient, lineWidth: 1.5)
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .stroke(Color.white.opacity(0.35), lineWidth: 1)
                 )
 
             VStack(alignment: .leading, spacing: 4) {
@@ -206,13 +222,13 @@ struct ContentView: View {
                     .foregroundStyle(.white)
                 Text("Pengubah Resolusi Layar iOS")
                     .font(.subheadline)
-                    .foregroundStyle(Color.purple.opacity(0.88))
+                    .foregroundStyle(.white.opacity(0.82))
             }
             Spacer()
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(cardDecoration)
+        .liquidGlassCard(cornerRadius: 22)
     }
 
     private var pairingCard: some View {
@@ -224,7 +240,7 @@ struct ContentView: View {
                 Spacer(minLength: 8)
                 Text(pairingName)
                     .font(.footnote)
-                    .foregroundStyle(.white.opacity(0.65))
+                    .foregroundStyle(.white.opacity(0.75))
                     .lineLimit(1)
                     .truncationMode(.middle)
             }
@@ -238,14 +254,7 @@ struct ContentView: View {
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 12)
                         .foregroundStyle(.white)
-                        .background(
-                            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                .fill(Color.white.opacity(0.08))
-                                .overlay(
-                                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                        .stroke(Color.purple.opacity(0.35), lineWidth: 1)
-                                )
-                        )
+                        .liquidGlassPill(cornerRadius: 14)
                 }
                 .buttonStyle(.plain)
                 .disabled(isBusy)
@@ -266,10 +275,7 @@ struct ContentView: View {
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 12)
                     .foregroundStyle(.white)
-                    .background(
-                        RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .fill(accentGradient)
-                    )
+                    .liquidGlassPill(cornerRadius: 14, tint: Color(red: 0.42, green: 0.34, blue: 0.98).opacity(0.45))
                 }
                 .buttonStyle(.plain)
                 .disabled(isBusy)
@@ -280,21 +286,21 @@ struct ContentView: View {
                     HStack(spacing: 8) {
                         ProgressView()
                             .controlSize(.small)
-                            .tint(.purple)
+                            .tint(.white)
                         Text(pairingController.pairingStatus)
                             .font(.footnote)
-                            .foregroundStyle(.white.opacity(0.75))
+                            .foregroundStyle(.white.opacity(0.85))
                     }
 
                     Text("Di perangkat: Pengaturan → Privasi & Keamanan → Mode Pengembang → Pair dengan iBaal Res")
                         .font(.footnote)
-                        .foregroundStyle(.white.opacity(0.65))
+                        .foregroundStyle(.white.opacity(0.75))
 
                     if let pin = pairingController.pairingPIN {
                         VStack(alignment: .leading, spacing: 10) {
                             Text("KODE VERIFIKASI")
                                 .font(.caption.weight(.bold))
-                                .foregroundStyle(Color.purple.opacity(0.9))
+                                .foregroundStyle(.white.opacity(0.85))
 
                             HStack {
                                 Text(pin)
@@ -307,20 +313,13 @@ struct ContentView: View {
                                 } label: {
                                     Label("Salin", systemImage: "doc.on.doc")
                                         .font(.subheadline.weight(.semibold))
-                                        .foregroundStyle(Color(red: 0.55, green: 0.65, blue: 1.0))
+                                        .foregroundStyle(.cyan)
                                 }
                                 .buttonStyle(.plain)
                             }
                         }
                         .padding(14)
-                        .background(
-                            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                .fill(Color.black.opacity(0.35))
-                                .overlay(
-                                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                        .stroke(Color.purple.opacity(0.3), lineWidth: 1)
-                                )
-                        )
+                        .liquidGlassPill(cornerRadius: 14)
                     }
 
                     Button(role: .destructive) {
@@ -335,12 +334,12 @@ struct ContentView: View {
             } else if pairingController.pairingStatus != "idle" {
                 Text(pairingController.pairingStatus)
                     .font(.footnote)
-                    .foregroundStyle(.white.opacity(0.7))
+                    .foregroundStyle(.white.opacity(0.78))
             }
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(cardDecoration)
+        .liquidGlassCard(cornerRadius: 22)
     }
 
     private var resolutionCard: some View {
@@ -355,7 +354,7 @@ struct ContentView: View {
                             .padding(.trailing, 4)
                     } else {
                         Image(systemName: "arrow.down.doc")
-                            .foregroundStyle(Color(red: 0.58, green: 0.68, blue: 1.0))
+                            .foregroundStyle(.cyan)
                     }
                     Text(isReading ? "Membaca resolusi perangkat…" : "Baca Resolusi Perangkat")
                         .font(.subheadline.weight(.semibold))
@@ -367,12 +366,9 @@ struct ContentView: View {
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.vertical, 10)
+                .padding(.vertical, 11)
                 .padding(.horizontal, 12)
-                .background(
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .fill(Color.white.opacity(0.06))
-                )
+                .liquidGlassPill(cornerRadius: 14)
             }
             .buttonStyle(.plain)
             .disabled(!canStartAirlift)
@@ -381,7 +377,7 @@ struct ContentView: View {
                 HStack {
                     Text("Resolusi Saat Ini")
                         .font(.subheadline)
-                        .foregroundStyle(.white.opacity(0.75))
+                        .foregroundStyle(.white.opacity(0.8))
                     Spacer()
                     Text(currentResolution)
                         .font(.subheadline.weight(.semibold).monospacedDigit())
@@ -401,14 +397,7 @@ struct ContentView: View {
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 11)
                         .foregroundStyle(.white)
-                        .background(
-                            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                .fill(Color.white.opacity(0.08))
-                                .overlay(
-                                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                        .stroke(Color.purple.opacity(0.35), lineWidth: 1)
-                                )
-                        )
+                        .liquidGlassPill(cornerRadius: 14)
                 }
                 .buttonStyle(.plain)
                 .disabled(isBusy)
@@ -427,13 +416,11 @@ struct ContentView: View {
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 13)
                     .foregroundStyle(.white)
-                    .background(
-                        RoundedRectangle(cornerRadius: 14, style: .continuous)
-                            .fill(
-                                (!canStartAirlift || selectedResolution == nil)
-                                    ? AnyShapeStyle(Color.gray.opacity(0.3))
-                                    : AnyShapeStyle(accentGradient)
-                            )
+                    .liquidGlassPill(
+                        cornerRadius: 16,
+                        tint: (!canStartAirlift || selectedResolution == nil)
+                            ? Color.white.opacity(0.08)
+                            : Color(red: 0.42, green: 0.34, blue: 0.98).opacity(0.55)
                     )
                 }
                 .buttonStyle(.plain)
@@ -442,7 +429,7 @@ struct ContentView: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(cardDecoration)
+        .liquidGlassCard(cornerRadius: 22)
     }
 
     private var backupCard: some View {
@@ -450,7 +437,7 @@ struct ContentView: View {
             Text("CADANGAN")
                 .font(.caption.weight(.bold))
                 .tracking(1.1)
-                .foregroundStyle(Color.purple.opacity(0.9))
+                .foregroundStyle(.white.opacity(0.8))
 
             Button {
                 Task { await restoreBackup() }
@@ -468,21 +455,14 @@ struct ContentView: View {
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 12)
                 .foregroundStyle(.white)
-                .background(
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .fill(Color.white.opacity(0.08))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                .stroke(Color.purple.opacity(0.35), lineWidth: 1)
-                        )
-                )
+                .liquidGlassPill(cornerRadius: 14)
             }
             .buttonStyle(.plain)
             .disabled(!canStartAirlift)
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(cardDecoration)
+        .liquidGlassCard(cornerRadius: 22)
     }
 
     private var statusCard: some View {
@@ -490,13 +470,13 @@ struct ContentView: View {
             Text("STATUS")
                 .font(.caption.weight(.bold))
                 .tracking(1.1)
-                .foregroundStyle(Color.purple.opacity(0.9))
+                .foregroundStyle(.white.opacity(0.8))
 
             if hasError {
                 DisclosureGroup("Detail koneksi") {
                     Text(statusMessage)
                         .font(.footnote.monospaced())
-                        .foregroundStyle(.white.opacity(0.75))
+                        .foregroundStyle(.white.opacity(0.85))
                         .textSelection(.enabled)
                         .padding(.top, 6)
                 }
@@ -504,12 +484,12 @@ struct ContentView: View {
             } else {
                 Text(statusMessage)
                     .font(.footnote)
-                    .foregroundStyle(.white.opacity(0.75))
+                    .foregroundStyle(.white.opacity(0.85))
             }
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(cardDecoration)
+        .liquidGlassCard(cornerRadius: 22)
     }
 
     private var respringBar: some View {
@@ -522,10 +502,10 @@ struct ContentView: View {
                     Label("Respring", systemImage: "arrow.triangle.2.circlepath")
                         .font(.headline)
                         .frame(maxWidth: .infinity)
-                        .padding(.vertical, 8)
+                        .padding(.vertical, 10)
                 }
                 .buttonStyle(.glassProminent)
-                .tint(.indigo)
+                .tint(Color(red: 0.44, green: 0.32, blue: 0.96))
                 .disabled(isBusy)
                 .padding(.horizontal, 16)
                 .padding(.vertical, 10)
@@ -545,18 +525,17 @@ struct ContentView: View {
             Label("Respring", systemImage: "arrow.triangle.2.circlepath")
                 .font(.headline)
                 .frame(maxWidth: .infinity)
-                .padding(.vertical, 12)
+                .padding(.vertical, 13)
                 .foregroundStyle(.white)
-                .background(
-                    RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        .fill(isBusy ? AnyShapeStyle(Color.gray.opacity(0.3)) : AnyShapeStyle(accentGradient))
+                .liquidGlassPill(
+                    cornerRadius: 20,
+                    tint: isBusy ? Color.gray.opacity(0.25) : Color(red: 0.42, green: 0.34, blue: 0.98).opacity(0.55)
                 )
         }
         .buttonStyle(.plain)
         .disabled(isBusy)
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
-        .background(.ultraThinMaterial)
     }
 
     @ViewBuilder
@@ -598,41 +577,34 @@ struct ContentView: View {
                 .background(
                     Circle()
                         .fill(.ultraThinMaterial)
-                        .overlay(Circle().stroke(Color.purple.opacity(0.35), lineWidth: 1))
+                        .overlay(
+                            Circle().stroke(
+                                LinearGradient(
+                                    colors: [.white.opacity(0.45), .white.opacity(0.10)],
+                                    startPoint: .topLeading,
+                                    endPoint: .bottomTrailing
+                                ),
+                                lineWidth: 1
+                            )
+                        )
                 )
         }
         .buttonStyle(.plain)
         .accessibilityLabel(label)
     }
 
-    private var cardDecoration: some View {
-        RoundedRectangle(cornerRadius: 18, style: .continuous)
-            .fill(cardSurface)
-            .overlay(
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .stroke(Color.purple.opacity(0.32), lineWidth: 1)
-            )
-    }
-
     private func dimensionField(title: String, value: Binding<String>) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(title)
                 .font(.caption)
-                .foregroundStyle(.white.opacity(0.7))
+                .foregroundStyle(.white.opacity(0.75))
             TextField(title, text: value)
                 .font(.title3.monospacedDigit())
                 .foregroundStyle(.white)
                 .keyboardType(.numberPad)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 10)
-                .background(
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .fill(Color.black.opacity(0.35))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                .stroke(Color.purple.opacity(0.28), lineWidth: 1)
-                        )
-                )
+                .liquidGlassPill(cornerRadius: 12)
                 .accessibilityLabel(title)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -640,7 +612,7 @@ struct ContentView: View {
 
     private var firstLaunchNotice: some View {
         ZStack {
-            Color.black.opacity(0.8).ignoresSafeArea()
+            Color.black.opacity(0.65).ignoresSafeArea()
             VStack(spacing: 0) {
                 VStack(alignment: .leading, spacing: 16) {
                     Text("Langkah Mengubah Resolusi")
@@ -649,7 +621,7 @@ struct ContentView: View {
 
                     Text("Setelah berhasil menyimpan resolusi baru:")
                         .font(.system(size: 15, weight: .medium))
-                        .foregroundStyle(.white.opacity(0.8))
+                        .foregroundStyle(.white.opacity(0.85))
 
                     instructionRow("Restart perangkatmu.", number: "1")
                     instructionRow("Buka iBaal Res.", number: "2")
@@ -668,18 +640,14 @@ struct ContentView: View {
                         .frame(maxWidth: .infinity)
                         .frame(height: 50)
                         .foregroundStyle(.white)
-                        .background(accentGradient, in: RoundedRectangle(cornerRadius: 12))
+                        .background(accentGradient, in: RoundedRectangle(cornerRadius: 14))
                 }
                 .buttonStyle(.plain)
                 .padding(.horizontal, 18)
                 .padding(.bottom, 18)
             }
             .frame(maxWidth: 360)
-            .background(cardSurface, in: RoundedRectangle(cornerRadius: 20))
-            .overlay(
-                RoundedRectangle(cornerRadius: 20)
-                    .stroke(Color.purple.opacity(0.35), lineWidth: 1)
-            )
+            .liquidGlassCard(cornerRadius: 24)
             .padding(24)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -699,7 +667,7 @@ struct ContentView: View {
         }
     }
 
-    // MARK: - Pairing
+    // MARK: - Pairing & Operasi Airlift
 
     @MainActor
     private func importPairing(_ result: Result<[URL], Error>) {
@@ -736,8 +704,6 @@ struct ContentView: View {
             present(error)
         }
     }
-
-    // MARK: - Baca / Terapkan Resolusi
 
     @MainActor
     private func readCurrent() async {
@@ -887,5 +853,106 @@ struct ContentView: View {
         }
 
         showingError = true
+    }
+}
+
+// MARK: - Modifier Liquid Glass Asli (iOS 26+ dengan Fallback)
+
+private extension View {
+    @ViewBuilder
+    func liquidGlassCard(cornerRadius: CGFloat) -> some View {
+        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+        #if compiler(>=6.2)
+        if #available(iOS 26.0, *) {
+            self
+                .glassEffect(.regular.interactive(), in: shape)
+        } else {
+            self
+                .background(.ultraThinMaterial, in: shape)
+                .overlay(
+                    shape.stroke(
+                        LinearGradient(
+                            colors: [
+                                Color.white.opacity(0.42),
+                                Color(red: 0.45, green: 0.55, blue: 1.0).opacity(0.25),
+                                Color.white.opacity(0.08)
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ),
+                        lineWidth: 1
+                    )
+                )
+        }
+        #else
+        self
+            .background(.ultraThinMaterial, in: shape)
+            .overlay(
+                shape.stroke(
+                    LinearGradient(
+                        colors: [
+                            Color.white.opacity(0.42),
+                            Color(red: 0.45, green: 0.55, blue: 1.0).opacity(0.25),
+                            Color.white.opacity(0.08)
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ),
+                    lineWidth: 1
+                )
+            )
+        #endif
+    }
+
+    @ViewBuilder
+    func liquidGlassPill(cornerRadius: CGFloat, tint: Color? = nil) -> some View {
+        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+        #if compiler(>=6.2)
+        if #available(iOS 26.0, *) {
+            if let tint {
+                self
+                    .glassEffect(.regular.tint(tint).interactive(), in: shape)
+            } else {
+                self
+                    .glassEffect(.regular.interactive(), in: shape)
+            }
+        } else {
+            self
+                .background(
+                    ZStack {
+                        shape.fill(.ultraThinMaterial)
+                        if let tint { shape.fill(tint) }
+                    }
+                )
+                .overlay(
+                    shape.stroke(
+                        LinearGradient(
+                            colors: [.white.opacity(0.38), .white.opacity(0.10)],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ),
+                        lineWidth: 1
+                    )
+                )
+        }
+        #else
+        self
+            .background(
+                ZStack {
+                    shape.fill(.ultraThinMaterial)
+                    if let tint { shape.fill(tint) }
+                }
+            )
+            .overlay(
+                shape.stroke(
+                    LinearGradient(
+                        colors: [.white.opacity(0.38), .white.opacity(0.10)],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ),
+                    lineWidth: 1
+                )
+            )
+        #endif
     }
 }
