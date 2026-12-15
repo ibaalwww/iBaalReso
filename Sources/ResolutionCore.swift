@@ -49,20 +49,6 @@ enum AirliftBridgeError: LocalizedError {
     }
 }
 
-enum PairingStore {
-    static var currentURL: URL? {
-        let path = PairingController.pairingFilePath()
-        guard !path.isEmpty, FileManager.default.fileExists(atPath: path) else {
-            return nil
-        }
-        let size = (try? FileManager.default.attributesOfItem(atPath: path)[.size] as? Int) ?? 0
-        guard size > 0 else {
-            return nil
-        }
-        return URL(fileURLWithPath: path)
-    }
-}
-
 enum ResolutionPlistEditor {
     static let minWidth = 240
     static let maxWidth = 4096
@@ -173,5 +159,24 @@ enum AirliftBridge {
         throw AirliftBridgeError.operationFailed(
             "Modul AirliftFFI tidak tersedia di build ini untuk menulis konfigurasi ke \(targetHost)."
         )
+    }
+}
+
+enum PairingStore {
+    static var currentURL: URL? {
+        let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        let candidates = [
+            dir.appendingPathComponent("aircard_pairing.plist"),
+            dir.appendingPathComponent("airlift_pairing.plist")
+        ]
+        for url in candidates {
+            if FileManager.default.fileExists(atPath: url.path) {
+                let size = (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? Int) ?? 0
+                if size > 0 {
+                    return url
+                }
+            }
+        }
+        return nil
     }
 }
