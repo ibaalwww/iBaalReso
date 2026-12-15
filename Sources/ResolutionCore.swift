@@ -183,8 +183,8 @@ enum PairingStore {
         return nil
     }
 
-    static var currentFileName: String? {
-        currentURL?.lastPathComponent
+    static var currentFileName: String {
+        currentURL?.lastPathComponent ?? "Belum ada file pairing"
     }
 
     @discardableResult
