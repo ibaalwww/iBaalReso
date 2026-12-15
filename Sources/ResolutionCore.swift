@@ -49,6 +49,20 @@ enum AirliftBridgeError: LocalizedError {
     }
 }
 
+enum PairingStore {
+    static var currentURL: URL? {
+        let path = PairingController.pairingFilePath()
+        guard !path.isEmpty, FileManager.default.fileExists(atPath: path) else {
+            return nil
+        }
+        let size = (try? FileManager.default.attributesOfItem(atPath: path)[.size] as? Int) ?? 0
+        guard size > 0 else {
+            return nil
+        }
+        return URL(fileURLWithPath: path)
+    }
+}
+
 enum ResolutionPlistEditor {
     static let minWidth = 240
     static let maxWidth = 4096
