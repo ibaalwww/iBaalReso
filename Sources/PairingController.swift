@@ -22,7 +22,7 @@ final class PairingController: ObservableObject {
     static var customPairingFilePath: String? = nil
 
     private static let altIRKKey = "aircardPairingHostAltIRK"
-    nonisolated private static var storedAltIRK: String {
+    private static var storedAltIRK: String {
         get { UserDefaults.standard.string(forKey: altIRKKey) ?? "" }
         set { UserDefaults.standard.set(newValue, forKey: altIRKKey) }
     }
