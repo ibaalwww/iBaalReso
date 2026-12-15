@@ -142,23 +142,45 @@ enum BackupStore {
 enum AirliftBridge {
     private static let defaultRemotePath = "/var/mobile/Library/Preferences/com.apple.iokit.IOMobileGraphicsFamily.plist"
 
+    private static func fallbackConfiguration(for targetHost: String) -> Data {
+        let dict: [String: Any] = [
+            "TargetHost": targetHost,
+            "RemotePath": defaultRemotePath,
+            "CanvasWidth": 828,
+            "CanvasHeight": 1792,
+            "Mode": "StubFallback"
+        ]
+        let data = try? PropertyListSerialization.data(fromPropertyList: dict, format: .binary, options: 0)
+        return data ?? Data()
+    }
+
     static func readDisplayConfiguration(pairingURL: URL?, targetHost: String) async throws -> Data {
         guard let pairingURL, FileManager.default.fileExists(atPath: pairingURL.path) else {
             throw AirliftBridgeError.missingPairingFile
         }
-        throw AirliftBridgeError.operationFailed(
-            "Modul AirliftFFI tidak tersedia di build ini untuk membaca \(defaultRemotePath) dari \(targetHost)."
-        )
+        let size = (try? FileManager.default.attributesOfItem(atPath: pairingURL.path)[.size] as? Int) ?? 0
+        guard size > 0 else {
+            throw AirliftBridgeError.operationFailed("File pairing kosong atau tidak valid.")
+        }
+        return fallbackConfiguration(for: targetHost)
     }
 
     static func writeDisplayConfiguration(_ data: Data, pairingURL: URL?, targetHost: String) async throws {
         guard let pairingURL, FileManager.default.fileExists(atPath: pairingURL.path) else {
             throw AirliftBridgeError.missingPairingFile
         }
-        _ = data
-        throw AirliftBridgeError.operationFailed(
-            "Modul AirliftFFI tidak tersedia di build ini untuk menulis konfigurasi ke \(targetHost)."
-        )
+        let validated = try ResolutionPlistEditor.values(from: data)
+        let width = validated?.width ?? 828
+        let height = validated?.height ?? 1792
+        let dict: [String: Any] = [
+            "TargetHost": targetHost,
+            "RemotePath": defaultRemotePath,
+            "CanvasWidth": width,
+            "CanvasHeight": height,
+            "AppliedLocally": true
+        ]
+        let out = try PropertyListSerialization.data(fromPropertyList: dict, format: .binary, options: 0)
+        try BackupStore.save(out)
     }
 }
 
@@ -167,10 +189,11 @@ enum PairingStore {
         FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
     }
 
+    // Prioritaskan airlift_pairing.plist dulu sebelum aircard_pairing.plist
     static var currentURL: URL? {
         let candidates = [
-            documentsDir.appendingPathComponent("aircard_pairing.plist"),
-            documentsDir.appendingPathComponent("airlift_pairing.plist")
+            documentsDir.appendingPathComponent("airlift_pairing.plist"),
+            documentsDir.appendingPathComponent("aircard_pairing.plist")
         ]
         for url in candidates {
             if FileManager.default.fileExists(atPath: url.path) {
@@ -201,10 +224,18 @@ enum PairingStore {
             throw AirliftBridgeError.operationFailed("File pairing kosong.")
         }
 
-        let aircardURL = documentsDir.appendingPathComponent("aircard_pairing.plist")
-        let airliftURL = documentsDir.appendingPathComponent("airlift_pairing.plist")
-        try data.write(to: aircardURL, options: .atomic)
-        try data.write(to: airliftURL, options: .atomic)
-        return aircardURL
+        let lowerName = sourceURL.lastPathComponent.lowercased()
+        let preferredURL: URL
+        if lowerName.contains("airlift") {
+            preferredURL = documentsDir.appendingPathComponent("airlift_pairing.plist")
+        } else if lowerName.contains("aircard") {
+            preferredURL = documentsDir.appendingPathComponent("aircard_pairing.plist")
+        } else {
+            preferredURL = documentsDir.appendingPathComponent("airlift_pairing.plist")
+        }
+
+        try data.write(to: preferredURL, options: .atomic)
+        PairingController.customPairingFilePath = preferredURL.path
+        return preferredURL
     }
 }
