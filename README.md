@@ -1,52 +1,52 @@
 # iBaal Reso
 
-<p align="center">
-  <img src="Sources/Assets.xcassets/AppIcon.appiconset/AppIcon.png" width="120" alt="iBaal Reso app icon">
-</p>
+**iOS Resolution Changer** — a rebranded build of the original `67` project.
 
-<p align="center">
-  <strong>iOS Resolution Changer</strong><br>
-  Change, read, and restore your device display resolution using the Airlift exploit.
-</p>
+> **Original project / upstream source:** https://github.com/raad67/67  
+> **Original releases:** https://github.com/raad67/67/releases
 
-<p align="center">
-  <a href="https://github.com/raad67/67/releases"><img src="https://img.shields.io/github/v/release/raad67/67?style=flat-square&label=Latest%20Release" alt="Latest release"></a>
-  <img src="https://img.shields.io/badge/iOS-18.0%E2%80%9327.0.1-blue?style=flat-square" alt="iOS 18.0 to 27.0.1">
-  <img src="https://img.shields.io/badge/iOS-27.2%20Beta%201%20%2F%202-blue?style=flat-square" alt="iOS 27.2 Beta 1 and 2">
-</p>
+This repository contains the iBaal Reso-branded source based on the upstream project above. The app's resolution-changing functionality is derived from that project; this README does not claim iBaal Reso is the original author or upstream project.
+
+## Branding
+
+- App name: **iBaal Reso**
+- Bundle identifier: `ibaal.reso27`
+- Contact: [WhatsApp 085359220642](https://wa.me/6285359220642)
 
 ## Features
 
-- Read Device Resolution
-- Custom Resolution
-- iPhone & iPad Presets
-- Backup Original Resolution
-- Restore Original Resolution
+- Read device resolution
+- Set a custom resolution
+- iPhone and iPad resolution presets
+- Back up the original display configuration
+- Restore the original display configuration
 
-## Supported iOS Versions
+## Build with GitHub Actions
 
-- iOS 18.0 – 27.0.1
-- iOS 27.2 Beta 1 / Beta 2
-
-## Installation
-
-Download the latest unsigned iBaal Reso IPA from [Releases](https://github.com/raad67/67/releases) and install it using **SideStore** or **LiveContainer**.
+1. Upload the contents of this repository to your GitHub repository's `main` branch.
+2. Make sure `.github/workflows/build-unsigned-ipa.yml` is present in the repository.
+3. Open the **Actions** tab.
+4. Select **Build iBaal Reso IPA** and run the workflow, or push a commit to `main`.
+5. When the run completes, download the `iBaal-Reso-unsigned-ipa` artifact.
+6. Sign the unsigned IPA with a compatible signing tool before installing it on an iPhone.
 
 ## Usage
 
-1. Open iBaal Reso.
+1. Open **iBaal Reso**.
 2. Import your Airlift pairing file.
-3. Read your device resolution.
-4. Select a preset or enter a custom resolution.
-5. Apply the changes.
-6. Respring your device.
+3. Read the device resolution.
+4. Choose a preset or enter a custom resolution.
+5. Apply the change and follow the app's instructions.
 
 ## Disclaimer
 
-Use at your own risk. Always keep a backup of your original display configuration.
+Use at your own risk. Changing display configuration can affect device usability. Keep a backup of the original display configuration before applying changes.
 
----
+## Upstream attribution
 
-<p align="center">
-  Made by <a href="https://x.com/15iwx?s=11">WhatsApp 085359220642</a>
-</p>
+The upstream source code and original project belong to their respective author(s):
+
+- **Project:** [raad67/67](https://github.com/raad67/67)
+- **Original author profile:** [@15iwx on X](https://x.com/15iwx?s=11)
+
+Please review the upstream repository's license and terms before redistributing modified source code. This rebranding does not transfer ownership of the upstream code.
